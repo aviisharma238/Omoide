@@ -66,13 +66,13 @@ import com.omoide.app.data.model.SearchFilter
 import com.omoide.app.data.model.SearchResultItem
 import com.omoide.app.data.model.SearchResultType
 import com.omoide.app.data.repository.OmoideRepository
-import com.omoide.app.ui.theme.OmoideAccentOrange
 import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideSurfaceElevated
 import com.omoide.app.ui.theme.OmoideTextMuted
 import com.omoide.app.ui.theme.OmoideTextPrimary
 import com.omoide.app.ui.theme.OmoideTextSecondary
 import com.omoide.app.ui.theme.OmoideTileEmpty
+import com.omoide.app.ui.theme.OmoideWhite
 import java.time.LocalDate
 
 @Composable
@@ -125,14 +125,14 @@ fun SearchScreen(
         Spacer(Modifier.width(8.dp))
         Box(modifier = Modifier.weight(1f)) {
           if (query.isEmpty()) {
-            Text("Search captions, Lagos, songs, notes...", color = OmoideTextMuted, fontSize = 14.sp)
+            Text("Search captions, places, songs, notes...", color = OmoideTextMuted, fontSize = 14.sp)
           }
           BasicTextField(
             value = query,
             onValueChange = { query = it },
             singleLine = true,
             textStyle = TextStyle(color = OmoideTextPrimary, fontSize = 14.sp),
-            cursorBrush = SolidColor(OmoideAccentOrange),
+            cursorBrush = SolidColor(OmoideWhite),
             modifier = Modifier
               .fillMaxWidth()
               .focusRequester(focusRequester),
@@ -168,8 +168,8 @@ fun SearchScreen(
           onClick = { filter = f },
           label = { Text(label, fontSize = 12.sp) },
           colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = OmoideAccentOrange,
-            selectedLabelColor = Color.White,
+            selectedContainerColor = OmoideWhite,
+            selectedLabelColor = OmoideBlack,
             containerColor = OmoideTileEmpty,
             labelColor = OmoideTextSecondary,
           ),
@@ -244,7 +244,7 @@ private fun SearchResultRow(
           SearchResultType.SOUNDTRACK -> Icons.Outlined.Headphones
           SearchResultType.NOTE -> Icons.Outlined.EditNote
         }
-        Icon(icon, contentDescription = null, tint = OmoideAccentOrange, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = OmoideWhite, modifier = Modifier.size(22.dp))
       }
     }
     Spacer(Modifier.width(12.dp))
@@ -253,7 +253,7 @@ private fun SearchResultRow(
       Text(item.subtitle, color = OmoideTextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (item.isLocked) {
-      Icon(Icons.Outlined.Lock, contentDescription = "Locked", tint = OmoideAccentOrange, modifier = Modifier.size(16.dp))
+      Icon(Icons.Outlined.Lock, contentDescription = "Locked", tint = OmoideWhite, modifier = Modifier.size(16.dp))
     }
   }
 }

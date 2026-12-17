@@ -14,7 +14,7 @@ import androidx.room.RoomDatabase
     NoteEntryEntity::class,
     MemorySearchFtsEntity::class,
   ],
-  version = 1,
+  version = 3,
   exportSchema = true,
 )
 abstract class OmoideDatabase : RoomDatabase() {

@@ -86,12 +86,12 @@ import com.omoide.app.data.repository.OmoideRepository
 import com.omoide.app.ui.board.omoideFieldColors
 import com.omoide.app.ui.theme.CaveatFamily
 import com.omoide.app.ui.theme.JetBrainsMonoFamily
-import com.omoide.app.ui.theme.OmoideAccentOrange
 import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideSurfaceDark
 import com.omoide.app.ui.theme.OmoideTextPrimary
 import com.omoide.app.ui.theme.OmoideTextSecondary
 import com.omoide.app.ui.theme.OmoideTileEmpty
+import com.omoide.app.ui.theme.OmoideWhite
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -245,7 +245,7 @@ fun MediaViewerScreen(
         Row(
           modifier = Modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xCC1C1C22))
+            .background(Color(0xCC141414))
             .clickable { showCaptionDialog = true }
             .padding(horizontal = 14.dp, vertical = 8.dp),
           verticalAlignment = Alignment.CenterVertically,
@@ -258,7 +258,7 @@ fun MediaViewerScreen(
             modifier = Modifier.weight(1f),
           )
           Spacer(Modifier.width(8.dp))
-          Icon(Icons.Outlined.Edit, contentDescription = "Edit caption", tint = OmoideAccentOrange, modifier = Modifier.size(16.dp))
+          Icon(Icons.Outlined.Edit, contentDescription = "Edit caption", tint = OmoideWhite, modifier = Modifier.size(16.dp))
         }
 
         // Action row
@@ -341,7 +341,7 @@ fun MediaViewerScreen(
             scope.launch { repository.updateStampCaption(currentMedia.id, draft) }
             showCaptionDialog = false
           },
-          colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+          colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
         ) {
           Text("Save")
         }
@@ -376,7 +376,7 @@ fun MediaViewerScreen(
         if (currentMedia.width > 0 && currentMedia.height > 0) {
           InfoRow("Resolution", "${currentMedia.width} × ${currentMedia.height}")
         }
-        InfoRow("Source", if (currentMedia.isDemoSample) "Sample Museum Art" else currentMedia.uri.take(48))
+        InfoRow("Source", currentMedia.uri.take(48))
       }
     }
   }
@@ -398,7 +398,7 @@ fun MediaViewerScreen(
               if (items.size <= 1) onBack()
             }
           },
-          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF453A)),
+          colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
         ) {
           Text("Remove")
         }
@@ -502,13 +502,13 @@ private fun ViewerActionChip(
     Icon(
       imageVector = icon,
       contentDescription = label,
-      tint = if (highlighted) OmoideAccentOrange else OmoideTextPrimary,
+      tint = if (highlighted) OmoideWhite else OmoideTextSecondary,
       modifier = Modifier.size(21.dp),
     )
     Spacer(Modifier.height(3.dp))
     Text(
       text = label,
-      color = if (highlighted) OmoideAccentOrange else OmoideTextSecondary,
+      color = if (highlighted) OmoideWhite else OmoideTextSecondary,
       fontSize = 11.sp,
     )
   }

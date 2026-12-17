@@ -79,9 +79,13 @@ class DeviceGalleryScanner(private val context: Context) {
     awaitClose { resolver.unregisterContentObserver(observer) }
   }
 
-  suspend fun scanDeviceVisualMedia(limit: Int = 600): List<MediaItem> = withContext(Dispatchers.IO) {
+  /**
+   * Fast Phase-1 MediaStore cursor scan with zero stream/EXIF/Geocoder I/O so large libraries
+   * populate Home, Calendar, and Gallery almost instantaneously.
+   */
+  suspend fun scanDeviceVisualMedia(limit: Int = 1200): List<MediaItem> = withContext(Dispatchers.IO) {
     if (!hasAnyMediaReadPermission()) return@withContext emptyList()
-    val results = mutableListOf<MediaItem>()
+    val results = ArrayList<MediaItem>(256)
     results += queryVisualCollection(
       collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
       mediaType = MediaType.PHOTO,
@@ -92,10 +96,11 @@ class DeviceGalleryScanner(private val context: Context) {
       mediaType = MediaType.VIDEO,
       limit = limit / 3,
     )
-    results.sortedByDescending { it.takenAtMillis }.take(limit)
+    results.sortByDescending { it.takenAtMillis }
+    if (results.size > limit) results.subList(0, limit) else results
   }
 
-  private suspend fun queryVisualCollection(
+  private fun queryVisualCollection(
     collection: Uri,
     mediaType: MediaType,
     limit: Int,
@@ -109,13 +114,14 @@ class DeviceGalleryScanner(private val context: Context) {
       add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
       add(MediaStore.MediaColumns.WIDTH)
       add(MediaStore.MediaColumns.HEIGHT)
+      add(MediaStore.MediaColumns.SIZE)
       if (mediaType == MediaType.VIDEO) {
         add(MediaStore.Video.VideoColumns.DURATION)
       }
     }.toTypedArray()
 
     val sortOrder = "${MediaStore.MediaColumns.DATE_TAKEN} DESC, ${MediaStore.MediaColumns.DATE_ADDED} DESC"
-    val canReadLocation = hasPermission(Manifest.permission.ACCESS_MEDIA_LOCATION)
+    val zoneId = ZoneId.systemDefault()
 
     context.contentResolver.query(collection, projection, null, null, sortOrder)?.use { cursor ->
       val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
@@ -125,6 +131,7 @@ class DeviceGalleryScanner(private val context: Context) {
       val bucketCol = cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
       val widthCol = cursor.getColumnIndex(MediaStore.MediaColumns.WIDTH)
       val heightCol = cursor.getColumnIndex(MediaStore.MediaColumns.HEIGHT)
+      val sizeCol = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
       val durationCol = if (mediaType == MediaType.VIDEO) {
         cursor.getColumnIndex(MediaStore.Video.VideoColumns.DURATION)
       } else -1
@@ -138,15 +145,12 @@ class DeviceGalleryScanner(private val context: Context) {
           dateAddedSec = if (addedCol >= 0) cursor.getLong(addedCol) else 0L,
           dateModifiedSec = if (modCol >= 0) cursor.getLong(modCol) else 0L,
         )
-        val localDate = epochMillisToLocalDate(takenAt)
+        val localDate = epochMillisToLocalDate(takenAt, zoneId)
         val album = if (bucketCol >= 0) cursor.getString(bucketCol) else null
         val w = if (widthCol >= 0) cursor.getInt(widthCol) else 0
         val h = if (heightCol >= 0) cursor.getInt(heightCol) else 0
+        val fileBytes = if (sizeCol >= 0) cursor.getLong(sizeCol).coerceAtLeast(0L) else 0L
         val duration = if (durationCol >= 0) cursor.getLong(durationCol) else 0L
-
-        val locationName = if (canReadLocation && mediaType == MediaType.PHOTO && count < 40) {
-          resolveCityForPhoto(contentUri)
-        } else null
 
         items += MediaItem(
           id = "ms_${mediaType.name.lowercase()}_$id",
@@ -159,11 +163,11 @@ class DeviceGalleryScanner(private val context: Context) {
           isLocked = false,
           takenAtMillis = takenAt,
           albumName = album ?: "Camera Roll",
-          locationName = locationName,
+          locationName = null,
           width = w,
           height = h,
           durationMs = duration,
-          isDemoSample = false,
+          fileSizeBytes = fileBytes,
         )
         count++
       }
@@ -171,6 +175,9 @@ class DeviceGalleryScanner(private val context: Context) {
     return items
   }
 
+  /**
+   * Phase-2 lazy EXIF + Geocoder city lookup invoked on demand for a specific day/photo.
+   */
   suspend fun resolveCityForPhoto(uri: Uri): String? = withContext(Dispatchers.IO) {
     if (!Geocoder.isPresent()) return@withContext null
     runCatching {

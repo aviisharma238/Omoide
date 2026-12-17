@@ -12,6 +12,7 @@ import com.omoide.app.data.model.MediaType
 import com.omoide.app.data.model.NoteEntry
 import com.omoide.app.data.model.PlaceholderStyle
 import com.omoide.app.data.model.Soundtrack
+import com.omoide.app.data.model.TriageState
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
@@ -29,11 +30,17 @@ data class DayEntryEntity(
 
 @Entity(
   tableName = "media_items",
-  indices = [Index("dateIso"), Index("takenAtMillis")],
+  indices = [
+    Index("dateIso"),
+    Index("monthDayKey"),
+    Index("triageState"),
+    Index("takenAtMillis"),
+  ],
 )
 data class MediaItemEntity(
   @PrimaryKey val id: String,
   val dateIso: String,
+  val monthDayKey: String,
   val uri: String,
   val mediaType: String = MediaType.PHOTO.name,
   val stampCaption: String? = null,
@@ -46,7 +53,9 @@ data class MediaItemEntity(
   val width: Int = 0,
   val height: Int = 0,
   val durationMs: Long = 0L,
-  val isDemoSample: Boolean = false,
+  val fileSizeBytes: Long = 0L,
+  val triageState: String = TriageState.UNREVIEWED.name,
+  val reviewedAtMillis: Long? = null,
 )
 
 @Entity(
@@ -109,6 +118,8 @@ data class MemorySearchFtsEntity(
 
 private val json = Json { ignoreUnknownKeys = true }
 
+fun LocalDate.toMonthDayKey(): String = "%02d-%02d".format(monthValue, dayOfMonth)
+
 fun DayEntryEntity.toDomain(): DayEntry = DayEntry(
   date = LocalDate.parse(dateIso),
   moodHeadline = moodHeadline,
@@ -116,16 +127,6 @@ fun DayEntryEntity.toDomain(): DayEntry = DayEntry(
   heroMediaId = heroMediaId,
   placeholderStyle = runCatching { PlaceholderStyle.valueOf(placeholderStyle) }
     .getOrDefault(PlaceholderStyle.NONE),
-  isLocked = isLocked,
-  updatedAtMillis = updatedAtMillis,
-)
-
-fun DayEntry.toEntity(): DayEntryEntity = DayEntryEntity(
-  dateIso = date.toString(),
-  moodHeadline = moodHeadline,
-  locationName = locationName,
-  heroMediaId = heroMediaId,
-  placeholderStyle = placeholderStyle.name,
   isLocked = isLocked,
   updatedAtMillis = updatedAtMillis,
 )
@@ -145,12 +146,15 @@ fun MediaItemEntity.toDomain(): MediaItem = MediaItem(
   width = width,
   height = height,
   durationMs = durationMs,
-  isDemoSample = isDemoSample,
+  fileSizeBytes = fileSizeBytes,
+  triageState = runCatching { TriageState.valueOf(triageState) }.getOrDefault(TriageState.UNREVIEWED),
+  reviewedAtMillis = reviewedAtMillis,
 )
 
 fun MediaItem.toEntity(): MediaItemEntity = MediaItemEntity(
   id = id,
   dateIso = date.toString(),
+  monthDayKey = date.toMonthDayKey(),
   uri = uri,
   mediaType = mediaType.name,
   stampCaption = stampCaption,
@@ -163,7 +167,9 @@ fun MediaItem.toEntity(): MediaItemEntity = MediaItemEntity(
   width = width,
   height = height,
   durationMs = durationMs,
-  isDemoSample = isDemoSample,
+  fileSizeBytes = fileSizeBytes,
+  triageState = triageState.name,
+  reviewedAtMillis = reviewedAtMillis,
 )
 
 fun AudioMemoEntity.toDomain(): AudioMemo = AudioMemo(
@@ -173,17 +179,6 @@ fun AudioMemoEntity.toDomain(): AudioMemo = AudioMemo(
   filePath = filePath,
   durationMs = durationMs,
   amplitudes = decodeAmplitudes(amplitudesJson),
-  isLocked = isLocked,
-  createdAtMillis = createdAtMillis,
-)
-
-fun AudioMemo.toEntity(): AudioMemoEntity = AudioMemoEntity(
-  id = id,
-  dateIso = date.toString(),
-  title = title,
-  filePath = filePath,
-  durationMs = durationMs,
-  amplitudesJson = encodeAmplitudes(amplitudes),
   isLocked = isLocked,
   createdAtMillis = createdAtMillis,
 )
@@ -199,28 +194,9 @@ fun SoundtrackEntity.toDomain(): Soundtrack = Soundtrack(
   durationMs = durationMs,
 )
 
-fun Soundtrack.toEntity(): SoundtrackEntity = SoundtrackEntity(
-  id = id,
-  dateIso = date.toString(),
-  title = title,
-  artist = artist,
-  sourceUri = sourceUri,
-  externalLink = externalLink,
-  amplitudesJson = encodeAmplitudes(amplitudes),
-  durationMs = durationMs,
-)
-
 fun NoteEntryEntity.toDomain(): NoteEntry = NoteEntry(
   id = id,
   date = LocalDate.parse(dateIso),
-  bodyText = bodyText,
-  doodleJson = doodleJson,
-  updatedAtMillis = updatedAtMillis,
-)
-
-fun NoteEntry.toEntity(): NoteEntryEntity = NoteEntryEntity(
-  id = id,
-  dateIso = date.toString(),
   bodyText = bodyText,
   doodleJson = doodleJson,
   updatedAtMillis = updatedAtMillis,

@@ -67,13 +67,14 @@ import com.omoide.app.core.media.formatDurationMinLabel
 import com.omoide.app.data.model.DeviceAudioTrack
 import com.omoide.app.ui.components.AudioWaveformBar
 import com.omoide.app.ui.theme.JetBrainsMonoFamily
-import com.omoide.app.ui.theme.OmoideAccentOrange
+import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideDivider
 import com.omoide.app.ui.theme.OmoideSurfaceDark
 import com.omoide.app.ui.theme.OmoideSurfaceElevated
 import com.omoide.app.ui.theme.OmoideTextPrimary
 import com.omoide.app.ui.theme.OmoideTextSecondary
 import com.omoide.app.ui.theme.OmoideTileEmpty
+import com.omoide.app.ui.theme.OmoideWhite
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -156,7 +157,7 @@ private fun SheetActionRow(
         .background(OmoideSurfaceElevated),
       contentAlignment = Alignment.Center,
     ) {
-      Icon(icon, contentDescription = null, tint = OmoideAccentOrange, modifier = Modifier.size(20.dp))
+      Icon(icon, contentDescription = null, tint = OmoideWhite, modifier = Modifier.size(20.dp))
     }
     Spacer(Modifier.width(12.dp))
     Column(modifier = Modifier.weight(1f)) {
@@ -237,7 +238,7 @@ fun VoiceMemoRecorderSheet(
           Icon(
             if (isLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
             contentDescription = null,
-            tint = if (isLocked) OmoideAccentOrange else OmoideTextSecondary,
+            tint = if (isLocked) OmoideWhite else OmoideTextSecondary,
             modifier = Modifier.size(18.dp),
           )
           Spacer(Modifier.width(10.dp))
@@ -249,7 +250,10 @@ fun VoiceMemoRecorderSheet(
         Switch(
           checked = isLocked,
           onCheckedChange = { isLocked = it },
-          colors = SwitchDefaults.colors(checkedTrackColor = OmoideAccentOrange),
+          colors = SwitchDefaults.colors(
+            checkedThumbColor = OmoideBlack,
+            checkedTrackColor = OmoideWhite,
+          ),
         )
       }
 
@@ -265,7 +269,7 @@ fun VoiceMemoRecorderSheet(
         AudioWaveformBar(
           amplitudes = if (recordingState.liveAmplitudes.isEmpty()) List(24) { 0.2f } else recordingState.liveAmplitudes,
           progress = if (recordingState.isRecording) 1f else 0f,
-          activeColor = OmoideAccentOrange,
+          activeColor = OmoideWhite,
           inactiveColor = OmoideTextSecondary.copy(alpha = 0.45f),
           modifier = Modifier.weight(1f),
         )
@@ -278,7 +282,7 @@ fun VoiceMemoRecorderSheet(
         )
       }
 
-      errorMsg?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp) }
+      errorMsg?.let { Text(it, color = OmoideWhite, fontSize = 12.sp) }
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -288,7 +292,7 @@ fun VoiceMemoRecorderSheet(
         if (!hasMicPerm) {
           Button(
             onClick = { permLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-            colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+            colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
           ) {
             Text("Allow Microphone")
           }
@@ -298,7 +302,7 @@ fun VoiceMemoRecorderSheet(
               val started = onStartRecording()
               if (!started) errorMsg = "Microphone unavailable on this device"
             },
-            colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+            colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
             shape = CircleShape,
           ) {
             Icon(Icons.Outlined.Mic, contentDescription = null)
@@ -317,7 +321,7 @@ fun VoiceMemoRecorderSheet(
               onSaveRecording(title, isLocked)
               onDismiss()
             },
-            colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+            colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
             shape = CircleShape,
           ) {
             Icon(Icons.Rounded.Stop, contentDescription = null)
@@ -356,7 +360,7 @@ fun SoundtrackPickerSheet(
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Headphones, contentDescription = null, tint = OmoideAccentOrange)
+        Icon(Icons.Outlined.Headphones, contentDescription = null, tint = OmoideWhite)
         Spacer(Modifier.width(8.dp))
         Text("Museum Of Sound", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = OmoideTextPrimary)
       }
@@ -364,7 +368,7 @@ fun SoundtrackPickerSheet(
       OutlinedTextField(
         value = title,
         onValueChange = { title = it },
-        label = { Text("Song title (e.g. SEE YOU AGAIN)") },
+        label = { Text("Song title") },
         singleLine = true,
         colors = omoideFieldColors(),
         modifier = Modifier.fillMaxWidth(),
@@ -372,7 +376,7 @@ fun SoundtrackPickerSheet(
       OutlinedTextField(
         value = artist,
         onValueChange = { artist = it },
-        label = { Text("Artist (e.g. TYLER THE CREATOR)") },
+        label = { Text("Artist") },
         singleLine = true,
         colors = omoideFieldColors(),
         modifier = Modifier.fillMaxWidth(),
@@ -392,15 +396,15 @@ fun SoundtrackPickerSheet(
             onSaveSoundtrack(
               title,
               artist.ifBlank { "UNKNOWN ARTIST" },
-              "demo://custom_${System.currentTimeMillis()}",
+              "",
               externalLink.ifBlank { null },
-              180_000L,
+              0L,
             )
             onDismiss()
           }
         },
         enabled = title.isNotBlank(),
-        colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+        colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Text("Pin Song to Day Board")
@@ -416,7 +420,7 @@ fun SoundtrackPickerSheet(
         Text("Device Audio Library", color = OmoideTextSecondary, fontSize = 13.sp)
         if (!hasAudioPermission) {
           TextButton(onClick = onRequestAudioPermission) {
-            Text("Scan Local Music", color = OmoideAccentOrange)
+            Text("Scan Local Music", color = OmoideWhite)
           }
         }
       }
@@ -445,7 +449,7 @@ fun SoundtrackPickerSheet(
                 .padding(12.dp),
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              Icon(Icons.Outlined.AudioFile, contentDescription = null, tint = OmoideAccentOrange)
+              Icon(Icons.Outlined.AudioFile, contentDescription = null, tint = OmoideWhite)
               Spacer(Modifier.width(10.dp))
               Column(modifier = Modifier.weight(1f)) {
                 Text(track.title, color = OmoideTextPrimary, fontSize = 14.sp, maxLines = 1)
@@ -503,7 +507,7 @@ fun NoteEditorSheet(
       ) {
         if (onDelete != null) {
           TextButton(onClick = { onDelete(); onDismiss() }) {
-            Text("Delete Note", color = Color(0xFFFF6961))
+            Text("Delete Note", color = OmoideTextSecondary)
           }
         } else {
           Spacer(Modifier.width(1.dp))
@@ -513,7 +517,7 @@ fun NoteEditorSheet(
             onSave(body)
             onDismiss()
           },
-          colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+          colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
         ) {
           Text("Save Note")
         }
@@ -543,14 +547,14 @@ fun EditDayMetadataDialog(
         OutlinedTextField(
           value = mood,
           onValueChange = { mood = it },
-          label = { Text("Mood or title (e.g. A Rainy Afternoon)") },
+          label = { Text("Mood or title") },
           singleLine = true,
           colors = omoideFieldColors(),
         )
         OutlinedTextField(
           value = location,
           onValueChange = { location = it },
-          label = { Text("Location (e.g. Lagos)") },
+          label = { Text("Location") },
           singleLine = true,
           colors = omoideFieldColors(),
         )
@@ -562,7 +566,7 @@ fun EditDayMetadataDialog(
           onSave(mood.ifBlank { null }, location.ifBlank { null })
           onDismiss()
         },
-        colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+        colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
       ) {
         Text("Save")
       }
@@ -577,9 +581,9 @@ fun EditDayMetadataDialog(
 fun omoideFieldColors() = OutlinedTextFieldDefaults.colors(
   focusedTextColor = OmoideTextPrimary,
   unfocusedTextColor = OmoideTextPrimary,
-  focusedBorderColor = OmoideAccentOrange,
+  focusedBorderColor = OmoideWhite,
   unfocusedBorderColor = Color(0x33FFFFFF),
-  focusedLabelColor = OmoideAccentOrange,
+  focusedLabelColor = OmoideWhite,
   unfocusedLabelColor = OmoideTextSecondary,
-  cursorColor = OmoideAccentOrange,
+  cursorColor = OmoideWhite,
 )

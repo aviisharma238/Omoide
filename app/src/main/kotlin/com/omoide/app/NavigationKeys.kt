@@ -3,7 +3,10 @@ package com.omoide.app
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
-@Serializable data object MuseumRoute : NavKey
+@Serializable data object MainShellRoute : NavKey
+
+@Serializable
+data class TriageRoute(val bucketName: String) : NavKey
 
 @Serializable data object SearchRoute : NavKey
 

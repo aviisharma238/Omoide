@@ -12,7 +12,11 @@ import com.omoide.app.data.model.AudioMemo
 import com.omoide.app.data.model.DayBoardAggregate
 import com.omoide.app.data.model.DayCalendarUi
 import com.omoide.app.data.model.DeviceAudioTrack
+import com.omoide.app.data.model.HomeDashboardUi
+import com.omoide.app.data.model.MediaItem
+import com.omoide.app.data.model.MonthOverviewSection
 import com.omoide.app.data.model.MuseumPreferences
+import com.omoide.app.data.model.ProfileStatsUi
 import com.omoide.app.data.repository.OmoideRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +31,11 @@ import java.time.YearMonth
 
 data class MuseumUiState(
   val currentMonth: YearMonth = YearMonth.now(),
+  val overviewYear: Int = LocalDate.now().year,
   val selectedDate: LocalDate = LocalDate.now(),
   val today: LocalDate = LocalDate.now(),
   val monthCells: Map<LocalDate, DayCalendarUi> = emptyMap(),
+  val multiMonthSections: List<MonthOverviewSection> = emptyList(),
   val selectedDayBoard: DayBoardAggregate? = null,
   val preferences: MuseumPreferences = MuseumPreferences(),
   val playback: AudioPlaybackState = AudioPlaybackState(),
@@ -49,16 +55,36 @@ class MuseumViewModel(
 ) : ViewModel() {
 
   private val currentMonth = MutableStateFlow(YearMonth.now())
+  private val overviewYear = MutableStateFlow(LocalDate.now().year)
   private val selectedDate = MutableStateFlow(LocalDate.now())
   private val unlockedIds = MutableStateFlow<Set<String>>(emptySet())
   private val permissionVersion = MutableStateFlow(0)
   private val deviceTracks = MutableStateFlow<List<DeviceAudioTrack>>(emptyList())
 
+  val homeDashboard: StateFlow<HomeDashboardUi> = repository.observeHomeDashboard()
+    .stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(5_000),
+      initialValue = HomeDashboardUi(),
+    )
+
+  val profileStats: StateFlow<ProfileStatsUi> = repository.observeProfileStats()
+    .stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(5_000),
+      initialValue = ProfileStatsUi(),
+    )
+
   private val monthCellsFlow = currentMonth.flatMapLatest { ym ->
     repository.observeMonthCells(ym)
   }
 
+  private val multiMonthFlow = overviewYear.flatMapLatest { year ->
+    repository.observeMultiMonthOverview(year)
+  }
+
   private val dayBoardFlow = selectedDate.flatMapLatest { date ->
+    viewModelScope.launch { repository.enrichLocationForDate(date) }
     repository.observeDayBoard(date)
   }
 
@@ -72,12 +98,20 @@ class MuseumViewModel(
     CoreMuseumSlice(month, date, cells, board, prefs)
   }
 
+  private val overviewSliceFlow = combine(
+    overviewYear,
+    multiMonthFlow,
+  ) { year, sections ->
+    year to sections
+  }
+
   private val auxFlow = combine(
     unlockedIds,
     permissionVersion,
     deviceTracks,
-  ) { unlocked, _, tracks ->
-    unlocked to tracks
+    overviewSliceFlow,
+  ) { unlocked, _, tracks, (year, sections) ->
+    AuxSlice(unlocked, tracks, year, sections)
   }
 
   val uiState: StateFlow<MuseumUiState> = combine(
@@ -85,21 +119,23 @@ class MuseumViewModel(
     playerController.state,
     audioRecorder.state,
     auxFlow,
-  ) { core, playback, recording, (unlocked, tracks) ->
+  ) { core, playback, recording, aux ->
     MuseumUiState(
       currentMonth = core.month,
+      overviewYear = aux.overviewYear,
       selectedDate = core.date,
       today = LocalDate.now(),
       monthCells = core.cells,
+      multiMonthSections = aux.sections,
       selectedDayBoard = core.board,
       preferences = core.prefs,
       playback = playback,
       recording = recording,
-      unlockedSessionIds = unlocked,
+      unlockedSessionIds = aux.unlocked,
       hasGalleryPermission = repository.hasGalleryPermission(),
       isPartialGalleryAccess = repository.isPartialGalleryAccessOnly(),
       hasAudioPermission = repository.hasAudioPermission(),
-      deviceAudioTracks = tracks,
+      deviceAudioTracks = aux.tracks,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -140,6 +176,10 @@ class MuseumViewModel(
     selectedDate.value = next.atDay(curDay)
   }
 
+  fun stepOverviewYear(deltaYears: Int) {
+    overviewYear.value = (overviewYear.value + deltaYears).coerceIn(1990, LocalDate.now().year + 1)
+  }
+
   fun jumpToMonth(yearMonth: YearMonth) {
     currentMonth.value = yearMonth
     val today = LocalDate.now()
@@ -149,7 +189,17 @@ class MuseumViewModel(
   fun jumpToToday() {
     val today = LocalDate.now()
     currentMonth.value = YearMonth.from(today)
+    overviewYear.value = today.year
     selectedDate.value = today
+  }
+
+  fun toggleMultiMonthMode() {
+    val next = !uiState.value.preferences.multiMonthCalendarMode
+    viewModelScope.launch { repository.setMultiMonthCalendarMode(next) }
+  }
+
+  fun setMultiMonthMode(enabled: Boolean) {
+    viewModelScope.launch { repository.setMultiMonthCalendarMode(enabled) }
   }
 
   fun toggleBoardGridMode() {
@@ -256,6 +306,18 @@ class MuseumViewModel(
     viewModelScope.launch { repository.deleteNote(noteId) }
   }
 
+  fun restoreFromTrashQueue(media: MediaItem) {
+    viewModelScope.launch {
+      repository.setMediaTriage(media.id, com.omoide.app.data.model.TriageState.KEPT)
+    }
+  }
+
+  fun commitTrashDeletion(items: List<MediaItem>) {
+    viewModelScope.launch {
+      repository.commitTrashDeletion(items)
+    }
+  }
+
   class Factory(
     private val repository: OmoideRepository,
     private val audioRecorder: OmoideAudioRecorder,
@@ -273,4 +335,11 @@ private data class CoreMuseumSlice(
   val cells: Map<LocalDate, DayCalendarUi>,
   val board: DayBoardAggregate,
   val prefs: MuseumPreferences,
+)
+
+private data class AuxSlice(
+  val unlocked: Set<String>,
+  val tracks: List<DeviceAudioTrack>,
+  val overviewYear: Int,
+  val sections: List<MonthOverviewSection>,
 )

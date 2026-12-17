@@ -69,13 +69,14 @@ import com.omoide.app.ui.components.AudioWaveformBar
 import com.omoide.app.ui.components.defaultWaveform
 import com.omoide.app.ui.theme.CaveatFamily
 import com.omoide.app.ui.theme.JetBrainsMonoFamily
-import com.omoide.app.ui.theme.OmoideAccentOrange
+import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideSurfaceDark
 import com.omoide.app.ui.theme.OmoideSurfaceElevated
 import com.omoide.app.ui.theme.OmoideTextMuted
 import com.omoide.app.ui.theme.OmoideTextPrimary
 import com.omoide.app.ui.theme.OmoideTextSecondary
 import com.omoide.app.ui.theme.OmoideTileEmpty
+import com.omoide.app.ui.theme.OmoideWhite
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -92,6 +93,7 @@ fun TodaysBoardSection(
   onSetHeroStamp: (MediaItem) -> Unit,
   onCameraClick: () -> Unit,
   onPickGalleryClick: () -> Unit,
+  onRecordVoiceClick: () -> Unit,
   onVoiceMemoAction: (AudioMemo) -> Unit,
   onToggleVoiceLock: (AudioMemo) -> Unit,
   onDeleteVoiceMemo: (AudioMemo) -> Unit,
@@ -134,7 +136,7 @@ fun TodaysBoardSection(
         Icon(
           imageVector = Icons.Rounded.GridView,
           contentDescription = "Switch board layout",
-          tint = if (gridMode) OmoideAccentOrange else OmoideTextSecondary,
+          tint = if (gridMode) OmoideWhite else OmoideTextSecondary,
           modifier = Modifier.size(20.dp),
         )
       }
@@ -142,7 +144,7 @@ fun TodaysBoardSection(
 
     LazyColumn(
       modifier = Modifier.fillMaxSize(),
-      contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 96.dp),
+      contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 108.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       if (gridMode) {
@@ -207,7 +209,7 @@ fun TodaysBoardSection(
               verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
               if (memos.isEmpty()) {
-                EmptyVoicePromptPill(onClick = { onEditNote(null) })
+                EmptyVoicePromptPill(onClick = onRecordVoiceClick)
               } else {
                 memos.take(2).forEach { memo ->
                   VoiceMemoCapsule(
@@ -311,7 +313,7 @@ private fun BentoPhotoCluster(
         .width(44.dp)
         .fillMaxHeight()
         .clip(RoundedCornerShape(10.dp))
-        .background(Color(0xFF19191E))
+        .background(OmoideTileEmpty)
         .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(10.dp))
         .clickable(onClick = onCameraClick),
       contentAlignment = Alignment.Center,
@@ -413,7 +415,7 @@ private fun CleanBoardMediaGrid(
               Icon(
                 imageVector = if (isHero) Icons.Outlined.Star else Icons.Outlined.StarBorder,
                 contentDescription = "Set as calendar stamp",
-                tint = if (isHero) OmoideAccentOrange else Color.White.copy(alpha = 0.85f),
+                tint = if (isHero) OmoideWhite else Color.White.copy(alpha = 0.72f),
                 modifier = Modifier.size(16.dp),
               )
             }
@@ -435,7 +437,7 @@ private fun CleanBoardMediaGrid(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = OmoideAccentOrange, modifier = Modifier.size(18.dp))
+        Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = OmoideWhite, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text("Shoot", color = OmoideTextPrimary, fontSize = 13.sp)
       }
@@ -449,7 +451,7 @@ private fun CleanBoardMediaGrid(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = OmoideAccentOrange, modifier = Modifier.size(18.dp))
+        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = OmoideWhite, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text("Pick Photos", color = OmoideTextPrimary, fontSize = 13.sp)
       }
@@ -477,7 +479,7 @@ private fun VoiceMemoCapsule(
       modifier = Modifier
         .fillMaxWidth()
         .clip(RoundedCornerShape(22.dp))
-        .background(Color(0xFF17171B))
+        .background(OmoideTileEmpty)
         .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(22.dp))
         .combinedClickable(
           onClick = onClick,
@@ -489,7 +491,7 @@ private fun VoiceMemoCapsule(
       AudioWaveformBar(
         amplitudes = memo.amplitudes,
         progress = progress,
-        activeColor = OmoideAccentOrange,
+        activeColor = OmoideWhite,
         inactiveColor = OmoideTextSecondary.copy(alpha = 0.65f),
         onSeek = if (!lockedVisible) onSeek else null,
         modifier = Modifier
@@ -534,7 +536,7 @@ private fun VoiceMemoCapsule(
         onClick = { showMenu = false; onToggleLock() },
       )
       DropdownMenuItem(
-        text = { Text("Delete Voice Memo", color = Color(0xFFFF6961)) },
+        text = { Text("Delete Voice Memo", color = OmoideTextSecondary) },
         onClick = { showMenu = false; onDelete() },
       )
     }
@@ -547,15 +549,15 @@ private fun EmptyVoicePromptPill(onClick: () -> Unit) {
     modifier = Modifier
       .fillMaxWidth()
       .clip(RoundedCornerShape(22.dp))
-      .background(Color(0xFF151519))
+      .background(OmoideTileEmpty)
       .border(1.dp, Color(0x10FFFFFF), RoundedCornerShape(22.dp))
       .clickable(onClick = onClick)
       .padding(horizontal = 12.dp, vertical = 9.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {
-    Text("No voice note yet", color = OmoideTextMuted, fontSize = 11.sp)
-    Text("+ Note", color = OmoideAccentOrange, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    Text("No voice memo", color = OmoideTextMuted, fontSize = 11.sp)
+    Text("+ Record", color = OmoideWhite, fontSize = 11.sp, fontWeight = FontWeight.Medium)
   }
 }
 
@@ -592,7 +594,7 @@ private fun MuseumOfSoundBlock(
       modifier = Modifier
         .fillMaxWidth()
         .clip(RoundedCornerShape(22.dp))
-        .background(Color(0xFF17171B))
+        .background(OmoideTileEmpty)
         .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(22.dp))
         .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -600,7 +602,7 @@ private fun MuseumOfSoundBlock(
       AudioWaveformBar(
         amplitudes = soundtrack?.amplitudes ?: defaultWaveform(42),
         progress = progress,
-        activeColor = OmoideAccentOrange,
+        activeColor = OmoideWhite,
         inactiveColor = OmoideTextSecondary.copy(alpha = 0.65f),
         onSeek = if (soundtrack != null) onSeek else null,
         modifier = Modifier
@@ -619,16 +621,25 @@ private fun MuseumOfSoundBlock(
         modifier = Modifier
           .size(28.dp)
           .clip(CircleShape)
-          .background(OmoideAccentOrange)
+          .background(OmoideWhite)
           .clickable {
-            if (soundtrack != null) onPlayToggle() else onEditTrack()
+            when {
+              soundtrack == null -> onEditTrack()
+              soundtrack.sourceUri.isNotBlank() -> onPlayToggle()
+              !soundtrack.externalLink.isNullOrBlank() -> {
+                runCatching {
+                  context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(soundtrack.externalLink)))
+                }
+              }
+              else -> onEditTrack()
+            }
           },
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
           contentDescription = "Play soundtrack",
-          tint = Color.White,
+          tint = OmoideBlack,
           modifier = Modifier.size(16.dp),
         )
       }
@@ -656,7 +667,7 @@ private fun MuseumOfSoundBlock(
       if (!link.isNullOrBlank()) {
         Text(
           text = "Open",
-          color = OmoideAccentOrange,
+          color = OmoideWhite,
           fontSize = 11.sp,
           modifier = Modifier.clickable {
             runCatching {

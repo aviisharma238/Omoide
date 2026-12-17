@@ -47,11 +47,11 @@ import com.omoide.app.data.model.MuseumPreferences
 import com.omoide.app.data.repository.OmoideRepository
 import com.omoide.app.ui.board.omoideFieldColors
 import com.omoide.app.ui.components.OmoideLogo
-import com.omoide.app.ui.theme.OmoideAccentOrange
 import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideTextPrimary
 import com.omoide.app.ui.theme.OmoideTextSecondary
 import com.omoide.app.ui.theme.OmoideTileEmpty
+import com.omoide.app.ui.theme.OmoideWhite
 import kotlinx.coroutines.launch
 
 @Composable
@@ -134,7 +134,7 @@ fun SettingsScreen(
               statusMessage = "Museum title saved"
             }
           },
-          colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+          colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
         ) {
           Text("Save Title")
         }
@@ -190,24 +190,10 @@ fun SettingsScreen(
             context.startActivity(Intent.createChooser(intent, "Export Omoide Archive"))
           }
         }
-
-        ActionTile("Clear Sample Museum Entries", "Remove preloaded demo photos, audio, and notes") {
-          scope.launch {
-            repository.clearDemoMemories()
-            statusMessage = "Sample museum entries cleared"
-          }
-        }
-
-        ActionTile("Restore Sample Museum Entries", "Re-seed the editorial sample board for previewing") {
-          scope.launch {
-            repository.reseedDemoMemories()
-            statusMessage = "Sample museum restored"
-          }
-        }
       }
 
       statusMessage?.let { msg ->
-        Text(msg, color = OmoideAccentOrange, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(msg, color = OmoideWhite, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
       }
 
       Spacer(Modifier.height(16.dp))
@@ -238,7 +224,10 @@ private fun SettingSwitchCard(
     Switch(
       checked = checked,
       onCheckedChange = onCheckedChange,
-      colors = SwitchDefaults.colors(checkedTrackColor = OmoideAccentOrange),
+      colors = SwitchDefaults.colors(
+        checkedThumbColor = OmoideBlack,
+        checkedTrackColor = OmoideWhite,
+      ),
     )
   }
 }
@@ -249,7 +238,7 @@ private fun ActionTile(title: String, subtitle: String, onClick: () -> Unit) {
     modifier = Modifier
       .fillMaxWidth()
       .clip(RoundedCornerShape(12.dp))
-      .background(Color(0xFF232329))
+      .background(Color(0xFF1F1F1F))
       .clickable(onClick = onClick)
       .padding(horizontal = 12.dp, vertical = 11.dp),
   ) {

@@ -54,8 +54,8 @@ object StampCardExporter {
     val outBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(outBmp)
 
-    // Editorial dark background
-    canvas.drawColor(0xFF0A0A0C.toInt())
+    // Pure black editorial background
+    canvas.drawColor(0xFF000000.toInt())
 
     val sansTypeface = ResourcesCompat.getFont(context, R.font.plus_jakarta_sans) ?: Typeface.SANS_SERIF
     val handTypeface = ResourcesCompat.getFont(context, R.font.caveat) ?: Typeface.SERIF
@@ -85,7 +85,7 @@ object StampCardExporter {
 
     val stampPath = buildStampPath(stampLeft, stampTop, stampW, stampH, teeth = 11)
     val paperPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-      color = 0xFFF3EFE6.toInt()
+      color = 0xFFFFFFFF.toInt()
       setShadowLayer(28f, 0f, 18f, Color.argb(180, 0, 0, 0))
     }
     canvas.drawPath(stampPath, paperPaint)

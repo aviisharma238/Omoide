@@ -21,29 +21,34 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.CalendarViewMonth
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowDropUp
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -89,6 +94,7 @@ import com.omoide.app.core.security.BiometricHelper
 import com.omoide.app.data.model.DayCalendarUi
 import com.omoide.app.data.model.MediaItem
 import com.omoide.app.data.model.MediaType
+import com.omoide.app.data.model.MonthOverviewSection
 import com.omoide.app.data.model.NoteEntry
 import com.omoide.app.data.model.PlaceholderStyle
 import com.omoide.app.ui.board.AddMemoryBottomSheet
@@ -99,10 +105,11 @@ import com.omoide.app.ui.board.TodaysBoardSection
 import com.omoide.app.ui.board.VoiceMemoRecorderSheet
 import com.omoide.app.ui.board.omoideFieldColors
 import com.omoide.app.ui.capture.CameraCaptureDialog
-import com.omoide.app.ui.components.FrostedGlassPill
+import com.omoide.app.ui.components.MonochromeCheckBadge
+import com.omoide.app.ui.components.MonochromeStreakPill
 import com.omoide.app.ui.components.OmoideLogo
 import com.omoide.app.ui.components.PostageStampFrame
-import com.omoide.app.ui.theme.OmoideAccentOrange
+import com.omoide.app.ui.theme.JetBrainsMonoFamily
 import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideDivider
 import com.omoide.app.ui.theme.OmoideSurfaceDark
@@ -113,6 +120,7 @@ import com.omoide.app.ui.theme.OmoideTextSecondary
 import com.omoide.app.ui.theme.OmoideTileEmpty
 import com.omoide.app.ui.theme.OmoideWeekdayPill
 import com.omoide.app.ui.theme.OmoideWeekdayPillActive
+import com.omoide.app.ui.theme.OmoideWhite
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -128,6 +136,7 @@ enum class BoardDetent {
 @Composable
 fun MuseumScreen(
   viewModel: MuseumViewModel,
+  streakDays: Int,
   onOpenSearch: () -> Unit,
   onOpenSettings: () -> Unit,
   onOpenFullGallery: () -> Unit,
@@ -213,35 +222,51 @@ fun MuseumScreen(
     }
   }
 
-  Box(
+  val isMultiMonth = state.preferences.multiMonthCalendarMode
+
+  Column(
     modifier = Modifier
       .fillMaxSize()
-      .background(OmoideBlack),
+      .background(OmoideBlack)
+      .statusBarsPadding(),
   ) {
-    Column(
+    // Top Header
+    Row(
       modifier = Modifier
-        .fillMaxSize()
-        .statusBarsPadding(),
+        .fillMaxWidth()
+        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
     ) {
-      // 1. Top Museum Header
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+      if (isMultiMonth) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          OmoideLogo(size = 30.dp, showDarkBadge = true)
+          Spacer(Modifier.width(8.dp))
+          Text(
+            text = state.overviewYear.toString(),
+            color = OmoideWhite,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+          )
+          IconButton(onClick = { viewModel.stepOverviewYear(-1) }, modifier = Modifier.size(28.dp)) {
+            Icon(Icons.Rounded.ChevronLeft, contentDescription = "Previous year", tint = OmoideTextSecondary, modifier = Modifier.size(18.dp))
+          }
+          IconButton(onClick = { viewModel.stepOverviewYear(1) }, modifier = Modifier.size(28.dp)) {
+            Icon(Icons.Rounded.ChevronRight, contentDescription = "Next year", tint = OmoideTextSecondary, modifier = Modifier.size(18.dp))
+          }
+        }
+      } else {
         Row(
           modifier = Modifier.clickable { showMonthPicker = true },
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          OmoideLogo(size = 34.dp, showDarkBadge = true)
+          OmoideLogo(size = 32.dp, showDarkBadge = true)
           Spacer(Modifier.width(10.dp))
           Column {
             Text(
               text = state.preferences.museumTitle.uppercase(Locale.getDefault()),
-              color = OmoideTextPrimary,
-              fontSize = 19.sp,
+              color = OmoideWhite,
+              fontSize = 18.sp,
               fontWeight = FontWeight.SemiBold,
               letterSpacing = 0.8.sp,
             )
@@ -252,84 +277,123 @@ fun MuseumScreen(
             )
           }
         }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          CircularHeaderIconButton(
-            onClick = onOpenSettings,
-            contentDescription = "Settings",
-          ) {
-            Icon(Icons.Outlined.Settings, contentDescription = null, tint = OmoideTextPrimary, modifier = Modifier.size(18.dp))
-          }
-
-          Box {
-            CircularHeaderIconButton(
-              onClick = { showOverflowMenu = true },
-              contentDescription = "More options",
-            ) {
-              Icon(Icons.Rounded.MoreHoriz, contentDescription = null, tint = OmoideTextPrimary, modifier = Modifier.size(18.dp))
-            }
-            DropdownMenu(
-              expanded = showOverflowMenu,
-              onDismissRequest = { showOverflowMenu = false },
-              containerColor = OmoideSurfaceDark,
-            ) {
-              DropdownMenuItem(
-                text = { Text("Full Photo Gallery", color = OmoideTextPrimary) },
-                onClick = { showOverflowMenu = false; onOpenFullGallery() },
-              )
-              DropdownMenuItem(
-                text = { Text("Jump to Today", color = OmoideTextPrimary) },
-                onClick = { showOverflowMenu = false; viewModel.jumpToToday() },
-              )
-              DropdownMenuItem(
-                text = {
-                  Text(
-                    if (state.hasGalleryPermission) "Sync Device Photos" else "Connect Camera Roll",
-                    color = OmoideTextPrimary,
-                  )
-                },
-                onClick = {
-                  showOverflowMenu = false
-                  if (state.hasGalleryPermission) viewModel.onPermissionUpdated() else requestGalleryAccess()
-                },
-              )
-              DropdownMenuItem(
-                text = { Text("Pick Month / Year", color = OmoideTextPrimary) },
-                onClick = { showOverflowMenu = false; showMonthPicker = true },
-              )
-            }
-          }
-        }
       }
 
-      // Subtle prompt pill if device gallery access isn't fully granted yet
-      if (!state.hasGalleryPermission || state.isPartialGalleryAccess) {
-        Row(
-          modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF17171B))
-            .border(1.dp, Color(0x18FFFFFF), RoundedCornerShape(12.dp))
-            .clickable { requestGalleryAccess() }
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        MonochromeStreakPill(streakDays = streakDays)
+
+        // Toggle between Multi-Month Timeline and Postage-Stamp Split Board
+        CircularHeaderIconButton(
+          onClick = { viewModel.toggleMultiMonthMode() },
+          contentDescription = if (isMultiMonth) "Switch to Stamp & Board view" else "Switch to Multi-Month grid",
         ) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = OmoideAccentOrange, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-              text = if (state.isPartialGalleryAccess) "Partial photo access — tap to grant more" else "Connect Camera Roll to auto-stamp your photos",
-              color = OmoideTextSecondary,
-              fontSize = 11.sp,
+          Icon(
+            imageVector = if (isMultiMonth) Icons.Outlined.AutoAwesomeMosaic else Icons.Outlined.CalendarViewMonth,
+            contentDescription = null,
+            tint = OmoideWhite,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+
+        CircularHeaderIconButton(
+          onClick = { showAddSheet = true },
+          contentDescription = "Add memory",
+          inverted = true,
+        ) {
+          Icon(Icons.Rounded.Add, contentDescription = null, tint = OmoideBlack, modifier = Modifier.size(19.dp))
+        }
+
+        Box {
+          CircularHeaderIconButton(
+            onClick = { showOverflowMenu = true },
+            contentDescription = "More options",
+          ) {
+            Icon(Icons.Rounded.MoreHoriz, contentDescription = null, tint = OmoideWhite, modifier = Modifier.size(18.dp))
+          }
+          DropdownMenu(
+            expanded = showOverflowMenu,
+            onDismissRequest = { showOverflowMenu = false },
+            containerColor = OmoideSurfaceDark,
+          ) {
+            DropdownMenuItem(
+              text = { Text("Search Memories", color = OmoideWhite) },
+              leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = OmoideWhite) },
+              onClick = { showOverflowMenu = false; onOpenSearch() },
+            )
+            DropdownMenuItem(
+              text = { Text("Full Photo Gallery", color = OmoideWhite) },
+              onClick = { showOverflowMenu = false; onOpenFullGallery() },
+            )
+            DropdownMenuItem(
+              text = { Text("Jump to Today", color = OmoideWhite) },
+              onClick = { showOverflowMenu = false; viewModel.jumpToToday() },
+            )
+            DropdownMenuItem(
+              text = {
+                Text(
+                  if (state.hasGalleryPermission) "Sync Device Photos" else "Connect Camera Roll",
+                  color = OmoideWhite,
+                )
+              },
+              onClick = {
+                showOverflowMenu = false
+                if (state.hasGalleryPermission) viewModel.onPermissionUpdated() else requestGalleryAccess()
+              },
+            )
+            DropdownMenuItem(
+              text = { Text("Settings", color = OmoideWhite) },
+              onClick = { showOverflowMenu = false; onOpenSettings() },
             )
           }
-          Text("Allow", color = OmoideAccentOrange, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
       }
+    }
 
-      // 2. Collapsible Calendar Section
+    if (!state.hasGalleryPermission || state.isPartialGalleryAccess) {
+      Row(
+        modifier = Modifier
+          .padding(horizontal = 16.dp, vertical = 4.dp)
+          .fillMaxWidth()
+          .clip(RoundedCornerShape(12.dp))
+          .background(OmoideTileEmpty)
+          .border(1.dp, OmoideDivider, RoundedCornerShape(12.dp))
+          .clickable { requestGalleryAccess() }
+          .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = OmoideWhite, modifier = Modifier.size(15.dp))
+          Spacer(Modifier.width(8.dp))
+          Text(
+            text = if (state.isPartialGalleryAccess) "Partial photo access — tap to grant more" else "Connect Camera Roll to populate calendar",
+            color = OmoideTextSecondary,
+            fontSize = 11.sp,
+          )
+        }
+        Text("Allow", color = OmoideWhite, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+      }
+    }
+
+    if (isMultiMonth) {
+      MultiMonthOverviewList(
+        sections = state.multiMonthSections,
+        today = state.today,
+        onMonthHeaderClick = { ym ->
+          viewModel.jumpToMonth(ym)
+          viewModel.setMultiMonthMode(false)
+        },
+        onDayClick = { date ->
+          viewModel.selectDate(date)
+          viewModel.setMultiMonthMode(false)
+        },
+        onDayLongPress = { date -> longPressedDate = date },
+      )
+    } else {
+      // Split Postage-Stamp Calendar + Todays Board
       AnimatedVisibility(visible = detent != BoardDetent.BOARD_EXPANDED) {
         var horizontalDrag by remember { mutableFloatStateOf(0f) }
 
@@ -347,11 +411,10 @@ fun MuseumScreen(
               )
             },
         ) {
-          // Month Stepper
           Row(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(vertical = 4.dp),
+              .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
           ) {
@@ -366,7 +429,7 @@ fun MuseumScreen(
             ) { monthLabel ->
               Text(
                 text = monthLabel,
-                color = OmoideTextPrimary,
+                color = OmoideWhite,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.clickable { showMonthPicker = true },
@@ -378,7 +441,6 @@ fun MuseumScreen(
             }
           }
 
-          // Weekday Pill Strip
           val activeDow = state.selectedDate.dayOfWeek
           Row(
             modifier = Modifier
@@ -398,18 +460,17 @@ fun MuseumScreen(
               ) {
                 Text(
                   text = label,
-                  color = if (highlighted) OmoideTextPrimary else OmoideTextSecondary,
+                  color = if (highlighted) OmoideBlack else OmoideTextSecondary,
                   fontSize = 9.sp,
-                  fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Medium,
+                  fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium,
                 )
               }
             }
           }
 
-          // 7-column Postage Stamp Calendar Grid
           val cells = remember(state.currentMonth) { buildMonthGridDates(state.currentMonth) }
           val rows = remember(cells) { cells.chunked(7) }
-          val tileAspect = if (detent == BoardDetent.CALENDAR_FULL) 0.92f else if (rows.size >= 6) 1.18f else 1.05f
+          val tileAspect = if (detent == BoardDetent.CALENDAR_FULL) 0.92f else if (rows.size >= 6) 1.2f else 1.06f
 
           Column(
             modifier = Modifier
@@ -429,7 +490,7 @@ fun MuseumScreen(
                         .weight(1f)
                         .aspectRatio(tileAspect)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF121215)),
+                        .background(OmoideSurfaceDark),
                     )
                   } else {
                     val cellUi = state.monthCells[date]
@@ -460,7 +521,7 @@ fun MuseumScreen(
         }
       }
 
-      // 3. Selected Date Context Metadata Bar
+      // Context Bar
       val board = state.selectedDayBoard
       val locationLabel = board?.dayEntry?.locationName
         ?: board?.allMedia?.firstNotNullOfOrNull { it.locationName }
@@ -492,7 +553,7 @@ fun MuseumScreen(
             Spacer(Modifier.width(3.dp))
             Text(
               text = locationLabel,
-              color = if (board?.dayEntry?.locationName != null) OmoideTextPrimary else OmoideTextSecondary,
+              color = if (board?.dayEntry?.locationName != null) OmoideWhite else OmoideTextSecondary,
               fontSize = 12.sp,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
@@ -513,15 +574,10 @@ fun MuseumScreen(
           horizontalAlignment = Alignment.End,
           modifier = Modifier.clickable { showMetadataDialog = true },
         ) {
-          Text(
-            text = eyebrow,
-            color = OmoideTextSecondary,
-            fontSize = 9.sp,
-            letterSpacing = 0.8.sp,
-          )
+          Text(eyebrow, color = OmoideTextSecondary, fontSize = 9.sp, letterSpacing = 0.8.sp)
           Text(
             text = moodLabel,
-            color = if (board?.dayEntry?.moodHeadline != null) OmoideTextPrimary else OmoideTextMuted,
+            color = if (board?.dayEntry?.moodHeadline != null) OmoideWhite else OmoideTextMuted,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -530,7 +586,7 @@ fun MuseumScreen(
         }
       }
 
-      // 4. Divider with Interactive ▲ / ▼ Notch Handle
+      // Split Divider Handle
       var verticalDrag by remember { mutableFloatStateOf(0f) }
       Box(
         modifier = Modifier
@@ -564,8 +620,8 @@ fun MuseumScreen(
             .width(58.dp)
             .height(20.dp)
             .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-            .background(Color(0xFF1D1D22))
-            .border(1.dp, Color(0x18FFFFFF), RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+            .background(OmoideTileEmpty)
+            .border(1.dp, OmoideDivider, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
             .clickable {
               detent = when (detent) {
                 BoardDetent.SPLIT -> BoardDetent.BOARD_EXPANDED
@@ -584,7 +640,6 @@ fun MuseumScreen(
         }
       }
 
-      // 5. Expandable "Todays Board"
       AnimatedVisibility(
         visible = detent != BoardDetent.CALENDAR_FULL,
         modifier = Modifier.weight(1f),
@@ -602,6 +657,7 @@ fun MuseumScreen(
           onPickGalleryClick = {
             photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
           },
+          onRecordVoiceClick = { showVoiceSheet = true },
           onVoiceMemoAction = { memo ->
             val needsAuth = memo.isLocked &&
               state.preferences.biometricLockEnabled &&
@@ -634,64 +690,9 @@ fun MuseumScreen(
         )
       }
     }
-
-    // 6. Floating Glassmorphic Bottom Pill ("Search Here ..." + "+")
-    Row(
-      modifier = Modifier
-        .align(Alignment.BottomCenter)
-        .fillMaxWidth()
-        .navigationBarsPadding()
-        .padding(horizontal = 16.dp, vertical = 14.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      FrostedGlassPill(
-        modifier = Modifier
-          .weight(1f)
-          .height(52.dp)
-          .clickable(onClick = onOpenSearch),
-        shape = RoundedCornerShape(26.dp),
-      ) {
-        Row(
-          modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Icon(
-            imageVector = Icons.Outlined.Search,
-            contentDescription = "Search",
-            tint = OmoideTextPrimary.copy(alpha = 0.85f),
-            modifier = Modifier.size(20.dp),
-          )
-          Spacer(Modifier.width(10.dp))
-          Text(
-            text = "Search Here ...",
-            color = OmoideTextSecondary,
-            fontSize = 15.sp,
-          )
-        }
-      }
-
-      FrostedGlassPill(
-        modifier = Modifier
-          .size(52.dp)
-          .clickable { showAddSheet = true },
-        shape = CircleShape,
-      ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-          Icon(
-            imageVector = Icons.Rounded.Add,
-            contentDescription = "Add memory",
-            tint = OmoideTextPrimary,
-            modifier = Modifier.size(24.dp),
-          )
-        }
-      }
-    }
   }
 
-  // Sheets & Dialogs
+  // Modals & Sheets
   if (showAddSheet) {
     val label = if (state.selectedDate == state.today) {
       "Today"
@@ -804,14 +805,14 @@ fun MuseumScreen(
             longPressedDate = null
             photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
           }) {
-            Text("Add Photo / Pick Stamp", color = OmoideTextPrimary)
+            Text("Add Photo / Pick Stamp", color = OmoideWhite)
           }
           cell?.heroMedia?.let { hero ->
             TextButton(onClick = {
               longPressedDate = null
               captionTargetMedia = hero
             }) {
-              Text("Edit Stamp Caption", color = OmoideTextPrimary)
+              Text("Edit Stamp Caption", color = OmoideWhite)
             }
           }
           if (cell?.heroMedia == null) {
@@ -819,7 +820,7 @@ fun MuseumScreen(
               viewModel.cycleEmptyPlaceholder(targetDate)
               longPressedDate = null
             }) {
-              Text("Toggle Empty Tile Sticker", color = OmoideTextPrimary)
+              Text("Toggle Empty Tile Sticker", color = OmoideWhite)
             }
           }
           TextButton(onClick = {
@@ -828,7 +829,7 @@ fun MuseumScreen(
           }) {
             Text(
               if (cell?.isLocked == true) "Unlock Day" else "Lock Day with Biometrics",
-              color = OmoideAccentOrange,
+              color = OmoideWhite,
             )
           }
         }
@@ -853,7 +854,7 @@ fun MuseumScreen(
         OutlinedTextField(
           value = captionText,
           onValueChange = { captionText = it },
-          label = { Text("Short caption (e.g. croissant date)") },
+          label = { Text("Short caption") },
           singleLine = true,
           colors = omoideFieldColors(),
         )
@@ -864,7 +865,7 @@ fun MuseumScreen(
             viewModel.updateStampCaption(media.id, captionText)
             captionTargetMedia = null
           },
-          colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+          colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
         ) {
           Text("Save")
         }
@@ -875,6 +876,141 @@ fun MuseumScreen(
         }
       },
     )
+  }
+}
+
+@Composable
+private fun MultiMonthOverviewList(
+  sections: List<MonthOverviewSection>,
+  today: LocalDate,
+  onMonthHeaderClick: (YearMonth) -> Unit,
+  onDayClick: (LocalDate) -> Unit,
+  onDayLongPress: (LocalDate) -> Unit,
+) {
+  val context = LocalContext.current
+  LazyColumn(
+    modifier = Modifier.fillMaxSize(),
+    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 106.dp),
+    verticalArrangement = Arrangement.spacedBy(20.dp),
+  ) {
+    items(sections, key = { it.yearMonth.toString() }, contentType = { "month_section" }) { section ->
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onMonthHeaderClick(section.yearMonth) },
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Text(
+              text = section.yearMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()),
+              color = OmoideWhite,
+              fontSize = 18.sp,
+              fontWeight = FontWeight.SemiBold,
+            )
+            Box(
+              modifier = Modifier
+                .clip(CircleShape)
+                .background(OmoideTileEmpty)
+                .border(1.dp, OmoideDivider, CircleShape)
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+              Text(
+                text = "${section.sortedPercent}% >",
+                fontFamily = JetBrainsMonoFamily,
+                fontSize = 10.sp,
+                color = OmoideTextSecondary,
+              )
+            }
+          }
+          Icon(
+            imageVector = Icons.Rounded.MoreHoriz,
+            contentDescription = "Open month stamp board",
+            tint = OmoideTextSecondary,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+
+        val gridDates = remember(section.yearMonth) { buildMonthGridDates(section.yearMonth) }
+        val rows = remember(gridDates) { gridDates.chunked(7) }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          rows.forEach { week ->
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              week.forEach { date ->
+                if (date == null) {
+                  Spacer(Modifier.weight(1f))
+                } else {
+                  val cell = section.cells[date]
+                  val hero = cell?.heroMedia
+                  val isToday = date == today
+                  Box(
+                    modifier = Modifier
+                      .weight(1f)
+                      .aspectRatio(0.76f)
+                      .clip(RoundedCornerShape(8.dp))
+                      .background(OmoideTileEmpty)
+                      .then(
+                        if (isToday) Modifier.border(1.5.dp, OmoideWhite, RoundedCornerShape(8.dp))
+                        else Modifier.border(0.75.dp, Color(0x14FFFFFF), RoundedCornerShape(8.dp)),
+                      )
+                      .combinedClickable(
+                        onClick = { onDayClick(date) },
+                        onLongClick = { onDayLongPress(date) },
+                      ),
+                  ) {
+                    if (hero != null) {
+                      AsyncImage(
+                        model = ImageRequest.Builder(context)
+                          .data(Uri.parse(hero.uri))
+                          .size(150)
+                          .build(),
+                        contentDescription = "Day ${date.dayOfMonth}",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                      )
+                    }
+                    // Top-left crisp day numeral badge
+                    Box(
+                      modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(3.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Color(0xB3000000))
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                    ) {
+                      Text(
+                        text = date.dayOfMonth.toString(),
+                        color = if (hero != null || isToday) OmoideWhite else OmoideTextMuted,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                      )
+                    }
+
+                    // Bottom-right monochrome checkmark when curated
+                    if (hero != null && (cell.curatedCount > 0)) {
+                      MonochromeCheckBadge(
+                        checked = true,
+                        size = 15.dp,
+                        modifier = Modifier
+                          .align(Alignment.BottomEnd)
+                          .padding(3.dp),
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
 
@@ -896,10 +1032,10 @@ private fun CalendarDayTile(
     modifier = modifier
       .aspectRatio(aspectRatio)
       .clip(RoundedCornerShape(10.dp))
-      .background(if (isSelected) Color(0xFF25252B) else OmoideTileEmpty)
+      .background(if (isSelected) OmoideSurfaceElevated else OmoideTileEmpty)
       .then(
         if (isSelected && hero == null) {
-          Modifier.border(1.2.dp, OmoideAccentOrange.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+          Modifier.border(1.2.dp, OmoideWhite.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
         } else {
           Modifier
         },
@@ -909,10 +1045,9 @@ private fun CalendarDayTile(
         onLongClick = onLongPress,
       ),
   ) {
-    // Day number in bottom-right corner
     Text(
       text = date.dayOfMonth.toString(),
-      color = if (isSelected || isToday) OmoideTextPrimary else OmoideTextMuted,
+      color = if (isSelected || isToday) OmoideWhite else OmoideTextMuted,
       fontSize = 9.sp,
       fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
       modifier = Modifier
@@ -934,7 +1069,7 @@ private fun CalendarDayTile(
         AsyncImage(
           model = ImageRequest.Builder(context)
             .data(Uri.parse(hero.uri))
-            .size(220)
+            .size(160)
             .build(),
           contentDescription = hero.stampCaption ?: "Memory for ${date.dayOfMonth}",
           contentScale = ContentScale.Crop,
@@ -947,13 +1082,13 @@ private fun CalendarDayTile(
               .background(Color.Black.copy(alpha = 0.58f)),
             contentAlignment = Alignment.Center,
           ) {
-            Icon(Icons.Outlined.Lock, contentDescription = "Locked", tint = Color.White, modifier = Modifier.size(14.dp))
+            Icon(Icons.Outlined.Lock, contentDescription = "Locked", tint = OmoideWhite, modifier = Modifier.size(14.dp))
           }
         } else if (hero.mediaType == MediaType.VIDEO) {
           Icon(
             imageVector = Icons.Rounded.PlayArrow,
             contentDescription = "Video",
-            tint = Color.White,
+            tint = OmoideWhite,
             modifier = Modifier
               .align(Alignment.TopEnd)
               .padding(2.dp)
@@ -986,7 +1121,7 @@ private fun CalendarDayTile(
             .padding(5.dp)
             .size(5.dp)
             .clip(CircleShape)
-            .background(OmoideAccentOrange),
+            .background(OmoideWhite),
         )
       }
     }
@@ -997,7 +1132,7 @@ private fun CalendarDayTile(
 private fun CameraSmileGlyph(modifier: Modifier = Modifier) {
   Canvas(modifier = modifier) {
     val stroke = 1.6.dp.toPx()
-    val color = Color(0xFF474750)
+    val color = Color(0xFF4C4C4C)
     drawRoundRect(
       color = color,
       topLeft = Offset(stroke, stroke),
@@ -1026,12 +1161,12 @@ private fun BandageStickerGlyph(modifier: Modifier = Modifier) {
     val h = size.height * 0.46f
     val top = (size.height - h) / 2f
     drawRoundRect(
-      color = Color(0xFF474750),
+      color = Color(0xFF4C4C4C),
       topLeft = Offset(0f, top),
       size = Size(w, h),
       cornerRadius = CornerRadius(h / 2f, h / 2f),
     )
-    val dotColor = Color(0xFF1A1A1E)
+    val dotColor = OmoideTileEmpty
     val r = 1.dp.toPx()
     drawCircle(dotColor, r, Offset(w * 0.42f, size.height * 0.42f))
     drawCircle(dotColor, r, Offset(w * 0.58f, size.height * 0.42f))
@@ -1044,14 +1179,15 @@ private fun BandageStickerGlyph(modifier: Modifier = Modifier) {
 private fun CircularHeaderIconButton(
   onClick: () -> Unit,
   contentDescription: String,
+  inverted: Boolean = false,
   content: @Composable () -> Unit,
 ) {
   Box(
     modifier = Modifier
-      .size(38.dp)
+      .size(36.dp)
       .clip(CircleShape)
-      .background(OmoideSurfaceElevated)
-      .border(1.dp, Color(0x1CFFFFFF), CircleShape)
+      .background(if (inverted) OmoideWhite else OmoideTileEmpty)
+      .then(if (!inverted) Modifier.border(1.dp, OmoideDivider, CircleShape) else Modifier)
       .clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
@@ -1102,16 +1238,16 @@ private fun MonthYearJumpDialog(
                 modifier = Modifier
                   .weight(1f)
                   .clip(RoundedCornerShape(10.dp))
-                  .background(if (active) OmoideAccentOrange else OmoideTileEmpty)
+                  .background(if (active) OmoideWhite else OmoideTileEmpty)
                   .clickable { onSelectMonth(ym) }
                   .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
               ) {
                 Text(
                   text = ym.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                  color = Color.White,
+                  color = if (active) OmoideBlack else OmoideWhite,
                   fontSize = 13.sp,
-                  fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                  fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                 )
               }
             }
@@ -1121,7 +1257,7 @@ private fun MonthYearJumpDialog(
     },
     confirmButton = {
       TextButton(onClick = onJumpToday) {
-        Text("Today", color = OmoideAccentOrange)
+        Text("Today", color = OmoideWhite)
       }
     },
     dismissButton = {

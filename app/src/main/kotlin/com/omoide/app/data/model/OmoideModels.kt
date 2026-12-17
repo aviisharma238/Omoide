@@ -1,10 +1,18 @@
 package com.omoide.app.data.model
 
+import androidx.compose.runtime.Immutable
 import java.time.LocalDate
+import java.time.YearMonth
 
 enum class MediaType {
   PHOTO,
   VIDEO,
+}
+
+enum class TriageState {
+  UNREVIEWED,
+  KEPT,
+  TRASH_QUEUED,
 }
 
 enum class PlaceholderStyle {
@@ -23,6 +31,7 @@ enum class SearchFilter {
   LOCKED,
 }
 
+@Immutable
 data class DayEntry(
   val date: LocalDate,
   val moodHeadline: String? = null,
@@ -33,6 +42,7 @@ data class DayEntry(
   val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
+@Immutable
 data class MediaItem(
   val id: String,
   val date: LocalDate,
@@ -48,9 +58,12 @@ data class MediaItem(
   val width: Int = 0,
   val height: Int = 0,
   val durationMs: Long = 0L,
-  val isDemoSample: Boolean = false,
+  val fileSizeBytes: Long = 0L,
+  val triageState: TriageState = TriageState.UNREVIEWED,
+  val reviewedAtMillis: Long? = null,
 )
 
+@Immutable
 data class AudioMemo(
   val id: String,
   val date: LocalDate,
@@ -62,6 +75,7 @@ data class AudioMemo(
   val createdAtMillis: Long = System.currentTimeMillis(),
 )
 
+@Immutable
 data class Soundtrack(
   val id: String,
   val date: LocalDate,
@@ -73,6 +87,7 @@ data class Soundtrack(
   val durationMs: Long,
 )
 
+@Immutable
 data class NoteEntry(
   val id: String,
   val date: LocalDate,
@@ -81,6 +96,7 @@ data class NoteEntry(
   val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
+@Immutable
 data class DayBoardAggregate(
   val date: LocalDate,
   val dayEntry: DayEntry,
@@ -99,21 +115,58 @@ data class DayBoardAggregate(
       ?: deviceMedia.firstOrNull()
 }
 
+@Immutable
 data class DayCalendarUi(
   val date: LocalDate,
   val heroMedia: MediaItem?,
   val mediaCount: Int,
+  val curatedCount: Int,
   val hasAudioOrNote: Boolean,
   val placeholderStyle: PlaceholderStyle,
   val isLocked: Boolean,
 )
 
+@Immutable
+data class MonthOverviewSection(
+  val yearMonth: YearMonth,
+  val sortedPercent: Int,
+  val cells: Map<LocalDate, DayCalendarUi>,
+)
+
+@Immutable
+data class HomeDashboardUi(
+  val streakDays: Int = 0,
+  val onThisDayMedia: List<MediaItem> = emptyList(),
+  val onThisDaySortedPercent: Int = 0,
+  val unreviewedMedia: List<MediaItem> = emptyList(),
+  val todayMedia: List<MediaItem> = emptyList(),
+  val yesterdayMedia: List<MediaItem> = emptyList(),
+  val last7DaysMedia: List<MediaItem> = emptyList(),
+  val screenshotsMedia: List<MediaItem> = emptyList(),
+  val videosMedia: List<MediaItem> = emptyList(),
+  val voiceMemosCount: Int = 0,
+  val lockedCount: Int = 0,
+)
+
+@Immutable
+data class ProfileStatsUi(
+  val streakDays: Int = 0,
+  val sortedPercent: Int = 0,
+  val savedBytes: Long = 0L,
+  val trashQueueCount: Int = 0,
+  val trashQueueBytes: Long = 0L,
+  val trashQueueItems: List<MediaItem> = emptyList(),
+  val activeDates: Set<LocalDate> = emptySet(),
+)
+
+@Immutable
 data class GalleryAlbum(
   val name: String,
   val coverUri: String,
   val count: Int,
 )
 
+@Immutable
 data class DeviceAudioTrack(
   val id: String,
   val title: String,
@@ -122,6 +175,7 @@ data class DeviceAudioTrack(
   val durationMs: Long,
 )
 
+@Immutable
 data class SearchResultItem(
   val id: String,
   val type: SearchResultType,
@@ -140,10 +194,12 @@ enum class SearchResultType {
   NOTE,
 }
 
+@Immutable
 data class MuseumPreferences(
   val museumTitle: String = "YOUR MUSEUM",
   val autoPopulateFromGallery: Boolean = true,
   val boardGridMode: Boolean = false,
-  val hasSeededDemo: Boolean = false,
+  val multiMonthCalendarMode: Boolean = true,
   val biometricLockEnabled: Boolean = true,
+  val freedBytesTotal: Long = 0L,
 )

@@ -58,11 +58,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.omoide.app.ui.theme.OmoideAccentOrange
 import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideSurfaceElevated
 import com.omoide.app.ui.theme.OmoideTextPrimary
 import com.omoide.app.ui.theme.OmoideTextSecondary
+import com.omoide.app.ui.theme.OmoideWhite
 
 @Composable
 fun CameraCaptureDialog(
@@ -115,7 +115,7 @@ fun CameraCaptureDialog(
           Text("Camera access is needed to snap a memory", color = OmoideTextPrimary, fontSize = 16.sp)
           Button(
             onClick = { permLauncher.launch(Manifest.permission.CAMERA) },
-            colors = ButtonDefaults.buttonColors(containerColor = OmoideAccentOrange),
+            colors = ButtonDefaults.buttonColors(containerColor = OmoideWhite, contentColor = OmoideBlack),
           ) {
             Text("Allow Camera")
           }
@@ -205,7 +205,7 @@ fun CameraCaptureDialog(
         errorText?.let { msg ->
           Text(
             text = msg,
-            color = Color(0xFFFF8A80),
+            color = OmoideWhite,
             modifier = Modifier
               .align(Alignment.Center)
               .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
@@ -227,7 +227,7 @@ fun CameraCaptureDialog(
               .border(4.dp, Color.White, CircleShape)
               .padding(6.dp)
               .clip(CircleShape)
-              .background(if (isCapturing) OmoideAccentOrange else Color.White)
+              .background(if (isCapturing) Color(0xFF666666) else Color.White)
               .clickable(enabled = !isCapturing) {
                 isCapturing = true
                 val values = ContentValues().apply {

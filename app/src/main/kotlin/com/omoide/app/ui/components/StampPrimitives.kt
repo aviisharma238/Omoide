@@ -3,22 +3,40 @@ package com.omoide.app.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -26,8 +44,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
@@ -39,28 +57,40 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omoide.app.ui.theme.CaveatFamily
-import com.omoide.app.ui.theme.OmoideAccentCobalt
-import com.omoide.app.ui.theme.OmoideAccentOrange
+import com.omoide.app.ui.theme.JetBrainsMonoFamily
+import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideGlassBorder
 import com.omoide.app.ui.theme.OmoideGlassFill
-import com.omoide.app.ui.theme.OmoideStampCream
+import com.omoide.app.ui.theme.OmoidePaperMono
+import com.omoide.app.ui.theme.OmoideSlateMono
+import com.omoide.app.ui.theme.OmoideSurfaceDark
+import com.omoide.app.ui.theme.OmoideSurfaceElevated
 import com.omoide.app.ui.theme.OmoideTextPrimary
+import com.omoide.app.ui.theme.OmoideTextSecondary
+import com.omoide.app.ui.theme.OmoideWhite
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * Die-cut perforated postage stamp shape with semicircular notches along all four edges.
+ * Die-cut perforated postage stamp shape with cached Path geometry per size for 120fps scrolling.
  */
 class PostageStampShape(
   private val teethPerSide: Int = 7,
   private val cornerMarginRatio: Float = 0.08f,
 ) : Shape {
+
+  private var cachedSize: Size = Size.Unspecified
+  private var cachedOutline: Outline.Generic? = null
+
   override fun createOutline(
     size: Size,
     layoutDirection: LayoutDirection,
     density: Density,
   ): Outline {
+    if (size == cachedSize && cachedOutline != null) {
+      return cachedOutline!!
+    }
     val w = size.width
     val h = size.height
     val count = max(3, teethPerSide)
@@ -79,7 +109,6 @@ class PostageStampShape(
 
     val path = Path().apply {
       moveTo(0f, 0f)
-      // Top edge (left -> right)
       lineTo(marginX, 0f)
       for (i in 0 until count) {
         val startX = marginX + i * pitchX + landX
@@ -93,7 +122,6 @@ class PostageStampShape(
       }
       lineTo(w, 0f)
 
-      // Right edge (top -> bottom)
       lineTo(w, marginY)
       for (i in 0 until count) {
         val startY = marginY + i * pitchY + landY
@@ -107,7 +135,6 @@ class PostageStampShape(
       }
       lineTo(w, h)
 
-      // Bottom edge (right -> left)
       lineTo(w - marginX, h)
       for (i in 0 until count) {
         val rightX = w - marginX - i * pitchX - landX
@@ -122,7 +149,6 @@ class PostageStampShape(
       }
       lineTo(0f, h)
 
-      // Left edge (bottom -> top)
       lineTo(0f, h - marginY)
       for (i in 0 until count) {
         val bottomY = h - marginY - i * pitchY - landY
@@ -138,7 +164,10 @@ class PostageStampShape(
       lineTo(0f, 0f)
       close()
     }
-    return Outline.Generic(path)
+    val outline = Outline.Generic(path)
+    cachedSize = size
+    cachedOutline = outline
+    return outline
   }
 }
 
@@ -156,16 +185,15 @@ fun PostageStampFrame(
   mediaCount: Int,
   caption: String?,
   modifier: Modifier = Modifier,
-  framePadding: Dp = 3.5.dp,
+  framePadding: Dp = 3.dp,
   teethPerSide: Int = 7,
   content: @Composable BoxScope.() -> Unit,
 ) {
-  val shape = PostageStampShape(teethPerSide = teethPerSide)
+  val shape = remember(teethPerSide) { PostageStampShape(teethPerSide = teethPerSide) }
   val baseTilt = if (isToday || isSelected) -1.2f else stampTiltForDate(date)
   val frameColor = when {
-    isToday -> OmoideAccentOrange
-    isSelected -> OmoideAccentOrange.copy(alpha = 0.92f)
-    else -> OmoideStampCream
+    isToday || isSelected -> OmoideWhite
+    else -> OmoidePaperMono
   }
   val scale = if (isSelected) 1.07f else 1f
 
@@ -177,7 +205,6 @@ fun PostageStampFrame(
     },
     contentAlignment = Alignment.Center,
   ) {
-    // Stacked cobalt/slate backing card when a day holds multiple memories (like Day 14 in reference)
     if (mediaCount > 1) {
       Box(
         modifier = Modifier
@@ -185,20 +212,14 @@ fun PostageStampFrame(
           .offset(x = (-2).dp, y = (-2).dp)
           .graphicsLayer { rotationZ = -6.5f }
           .clip(RoundedCornerShape(3.dp))
-          .background(OmoideAccentCobalt)
-          .border(0.75.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(3.dp)),
+          .background(OmoideSlateMono)
+          .border(0.75.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(3.dp)),
       )
     }
 
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .shadow(
-          elevation = if (isSelected || isToday) 10.dp else 5.dp,
-          shape = shape,
-          ambientColor = if (isToday) OmoideAccentOrange else Color.Black,
-          spotColor = if (isToday) OmoideAccentOrange else Color.Black,
-        )
         .clip(shape)
         .background(frameColor)
         .padding(framePadding),
@@ -207,7 +228,7 @@ fun PostageStampFrame(
         modifier = Modifier
           .fillMaxSize()
           .clip(RoundedCornerShape(2.dp))
-          .background(Color(0xFF141417)),
+          .background(OmoideBlack),
       ) {
         content()
 
@@ -218,7 +239,7 @@ fun PostageStampFrame(
               .fillMaxWidth()
               .background(
                 Brush.verticalGradient(
-                  colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)),
+                  colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
                 ),
               )
               .padding(horizontal = 3.dp, vertical = 2.dp),
@@ -230,7 +251,7 @@ fun PostageStampFrame(
                 fontWeight = FontWeight.Bold,
                 fontSize = 9.sp,
                 lineHeight = 9.sp,
-                color = OmoideTextPrimary,
+                color = OmoideWhite,
                 shadow = Shadow(
                   color = Color.Black.copy(alpha = 0.9f),
                   offset = Offset(1f, 1.5f),
@@ -256,7 +277,7 @@ fun AudioWaveformBar(
   modifier: Modifier = Modifier,
   onSeek: ((Float) -> Unit)? = null,
 ) {
-  val safeAmps = if (amplitudes.isEmpty()) defaultWaveform() else amplitudes
+  val safeAmps = remember(amplitudes) { if (amplitudes.isEmpty()) defaultWaveform() else amplitudes }
   Canvas(
     modifier = modifier
       .height(26.dp)
@@ -288,7 +309,7 @@ fun AudioWaveformBar(
         color = color,
         topLeft = Offset(x, centerY - barHeight / 2f),
         size = Size(barWidth, barHeight),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f, barWidth / 2f),
+        cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
       )
     }
   }
@@ -307,17 +328,151 @@ fun FrostedGlassPill(
 ) {
   Box(
     modifier = modifier
-      .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
       .clip(shape)
-      .background(
-        Brush.verticalGradient(
-          colors = listOf(
-            Color(0xD62A2A31),
-            OmoideGlassFill,
-          ),
-        ),
-      )
+      .background(OmoideGlassFill)
       .border(1.dp, OmoideGlassBorder, shape),
     content = content,
   )
+}
+
+@Composable
+fun MonochromeCheckBadge(
+  checked: Boolean,
+  modifier: Modifier = Modifier,
+  size: Dp = 18.dp,
+) {
+  Box(
+    modifier = modifier
+      .size(size)
+      .clip(CircleShape)
+      .background(if (checked) OmoideWhite else Color(0x99000000))
+      .then(
+        if (!checked) Modifier.border(1.dp, Color(0x4DFFFFFF), CircleShape) else Modifier,
+      ),
+    contentAlignment = Alignment.Center,
+  ) {
+    if (checked) {
+      Icon(
+        imageVector = Icons.Rounded.Check,
+        contentDescription = "Curated",
+        tint = OmoideBlack,
+        modifier = Modifier.size(size * 0.68f),
+      )
+    }
+  }
+}
+
+@Composable
+fun MonochromeStreakPill(
+  streakDays: Int,
+  modifier: Modifier = Modifier,
+  onClick: (() -> Unit)? = null,
+) {
+  Row(
+    modifier = modifier
+      .clip(CircleShape)
+      .background(OmoideSurfaceDark)
+      .border(1.dp, OmoideGlassBorder, CircleShape)
+      .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+      .padding(horizontal = 10.dp, vertical = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(
+      imageVector = Icons.Rounded.LocalFireDepartment,
+      contentDescription = "Day streak",
+      tint = OmoideWhite,
+      modifier = Modifier.size(15.dp),
+    )
+    Spacer(Modifier.width(4.dp))
+    Text(
+      text = streakDays.toString(),
+      fontFamily = JetBrainsMonoFamily,
+      fontWeight = FontWeight.Medium,
+      fontSize = 12.sp,
+      color = OmoideWhite,
+    )
+  }
+}
+
+@Immutable
+enum class OmoideTopTab {
+  HOME,
+  CALENDAR,
+  PROFILE,
+}
+
+@Composable
+fun FloatingBottomDock(
+  activeTab: OmoideTopTab,
+  hasPendingTrashBadge: Boolean,
+  onSelectTab: (OmoideTopTab) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  FrostedGlassPill(
+    modifier = modifier.height(54.dp),
+    shape = RoundedCornerShape(27.dp),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      DockIconItem(
+        selected = activeTab == OmoideTopTab.HOME,
+        icon = if (activeTab == OmoideTopTab.HOME) Icons.Rounded.Home else Icons.Outlined.Home,
+        contentDescription = "Home",
+        showDot = false,
+        onClick = { onSelectTab(OmoideTopTab.HOME) },
+      )
+      DockIconItem(
+        selected = activeTab == OmoideTopTab.CALENDAR,
+        icon = if (activeTab == OmoideTopTab.CALENDAR) Icons.Rounded.CalendarMonth else Icons.Outlined.CalendarMonth,
+        contentDescription = "Calendar",
+        showDot = false,
+        onClick = { onSelectTab(OmoideTopTab.CALENDAR) },
+      )
+      DockIconItem(
+        selected = activeTab == OmoideTopTab.PROFILE,
+        icon = if (activeTab == OmoideTopTab.PROFILE) Icons.Rounded.Person else Icons.Outlined.Person,
+        contentDescription = "Profile",
+        showDot = hasPendingTrashBadge,
+        onClick = { onSelectTab(OmoideTopTab.PROFILE) },
+      )
+    }
+  }
+}
+
+@Composable
+private fun DockIconItem(
+  selected: Boolean,
+  icon: androidx.compose.ui.graphics.vector.ImageVector,
+  contentDescription: String,
+  showDot: Boolean,
+  onClick: () -> Unit,
+) {
+  Box(
+    modifier = Modifier
+      .size(width = 56.dp, height = 42.dp)
+      .clip(RoundedCornerShape(21.dp))
+      .background(if (selected) OmoideSurfaceElevated else Color.Transparent)
+      .clickable(onClick = onClick),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      imageVector = icon,
+      contentDescription = contentDescription,
+      tint = if (selected) OmoideWhite else OmoideTextSecondary,
+      modifier = Modifier.size(22.dp),
+    )
+    if (showDot) {
+      Box(
+        modifier = Modifier
+          .align(Alignment.TopEnd)
+          .padding(top = 7.dp, end = 12.dp)
+          .size(6.dp)
+          .clip(CircleShape)
+          .background(OmoideWhite),
+      )
+    }
+  }
 }

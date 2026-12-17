@@ -33,7 +33,7 @@ class OmoideMuseumUiTest {
 
     val board = DayBoardAggregate(
       date = today,
-      dayEntry = DayEntry(date = today, moodHeadline = "A Rainy Afternoon", locationName = "Lagos"),
+      dayEntry = DayEntry(date = today, moodHeadline = "Evening Walk", locationName = "Tokyo"),
       curatedMedia = emptyList(),
       deviceMedia = emptyList(),
       audioMemos = listOf(
@@ -41,7 +41,7 @@ class OmoideMuseumUiTest {
           id = "memo_1",
           date = today,
           title = "Evening thoughts",
-          filePath = "demo://memo",
+          filePath = "/test/memo.m4a",
           durationMs = 154_000L,
           amplitudes = defaultWaveform(),
           isLocked = true,
@@ -50,9 +50,9 @@ class OmoideMuseumUiTest {
       soundtrack = Soundtrack(
         id = "track_1",
         date = today,
-        title = "SEE YOU AGAIN",
-        artist = "TYLER THE CREATOR",
-        sourceUri = "demo://track",
+        title = "TRACK ONE",
+        artist = "ARTIST NAME",
+        sourceUri = "content://media/external/audio/1",
         externalLink = null,
         amplitudes = defaultWaveform(42),
         durationMs = 154_000L,
@@ -61,7 +61,7 @@ class OmoideMuseumUiTest {
         NoteEntry(
           id = "note_1",
           date = today,
-          bodyText = "Warm rain and good coffee.",
+          bodyText = "Note test entry.",
         ),
       ),
     )
@@ -79,6 +79,7 @@ class OmoideMuseumUiTest {
           onSetHeroStamp = {},
           onCameraClick = {},
           onPickGalleryClick = {},
+          onRecordVoiceClick = {},
           onVoiceMemoAction = {},
           onToggleVoiceLock = {},
           onDeleteVoiceMemo = {},
@@ -91,9 +92,9 @@ class OmoideMuseumUiTest {
     }
 
     composeRule.onNodeWithText("Todays Board").assertIsDisplayed()
-    composeRule.onNodeWithText("SEE YOU AGAIN / TYLER THE CREATOR").assertIsDisplayed()
+    composeRule.onNodeWithText("TRACK ONE / ARTIST NAME").assertIsDisplayed()
     composeRule.onNodeWithText("Museum Of Sound").assertIsDisplayed()
-    composeRule.onNodeWithText("Warm rain and good coffee.").assertIsDisplayed()
+    composeRule.onNodeWithText("Note test entry.").assertIsDisplayed()
 
     composeRule.onNodeWithContentDescription("Switch board layout").performClick()
     composeRule.onNodeWithContentDescription("Play soundtrack").performClick()

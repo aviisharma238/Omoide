@@ -54,12 +54,12 @@ import coil3.request.ImageRequest
 import com.omoide.app.data.model.MediaItem
 import com.omoide.app.data.model.MediaType
 import com.omoide.app.data.repository.OmoideRepository
-import com.omoide.app.ui.theme.OmoideAccentOrange
 import com.omoide.app.ui.theme.OmoideBlack
 import com.omoide.app.ui.theme.OmoideSurfaceElevated
 import com.omoide.app.ui.theme.OmoideTextPrimary
 import com.omoide.app.ui.theme.OmoideTextSecondary
 import com.omoide.app.ui.theme.OmoideTileEmpty
+import com.omoide.app.ui.theme.OmoideWhite
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -134,8 +134,8 @@ fun GalleryScreen(
           onClick = { selectedTab = GalleryTab.ALL_PHOTOS },
           label = { Text("Timeline (${allMedia.size})") },
           colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = OmoideAccentOrange,
-            selectedLabelColor = Color.White,
+            selectedContainerColor = OmoideWhite,
+            selectedLabelColor = OmoideBlack,
             containerColor = OmoideTileEmpty,
             labelColor = OmoideTextSecondary,
           ),
@@ -145,8 +145,8 @@ fun GalleryScreen(
           onClick = { selectedTab = GalleryTab.ALBUMS },
           label = { Text("Albums (${albums.size})") },
           colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = OmoideAccentOrange,
-            selectedLabelColor = Color.White,
+            selectedContainerColor = OmoideWhite,
+            selectedLabelColor = OmoideBlack,
             containerColor = OmoideTileEmpty,
             labelColor = OmoideTextSecondary,
           ),
@@ -244,7 +244,7 @@ private fun GalleryGridCell(
           .background(Color.Black.copy(alpha = 0.6f)),
         contentAlignment = Alignment.Center,
       ) {
-        Icon(Icons.Outlined.Star, contentDescription = "Curated", tint = OmoideAccentOrange, modifier = Modifier.size(12.dp))
+        Icon(Icons.Outlined.Star, contentDescription = "Curated", tint = OmoideWhite, modifier = Modifier.size(12.dp))
       }
     }
     if (item.mediaType == MediaType.VIDEO) {

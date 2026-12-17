@@ -46,7 +46,7 @@ fun PostageStampTilePreview() {
         Box(
           modifier = Modifier
             .fillMaxSize()
-            .background(Brush.linearGradient(listOf(Color(0xFFD94B2B), Color(0xFF284D7B)))),
+            .background(Brush.linearGradient(listOf(Color(0xFF3A3A3A), Color(0xFF141414)))),
         )
       }
     }
@@ -62,7 +62,7 @@ fun TodaysBoardPreview() {
       TodaysBoardSection(
         board = DayBoardAggregate(
           date = today,
-          dayEntry = DayEntry(date = today, moodHeadline = "A Rainy Afternoon", locationName = "Lagos"),
+          dayEntry = DayEntry(date = today, moodHeadline = "Quiet Morning", locationName = "Kyoto"),
           curatedMedia = emptyList(),
           deviceMedia = emptyList(),
           audioMemos = listOf(
@@ -70,7 +70,7 @@ fun TodaysBoardPreview() {
               id = "m1",
               date = today,
               title = "Evening thoughts",
-              filePath = "demo://memo",
+              filePath = "/storage/emulated/0/Music/memo.m4a",
               durationMs = 154_000L,
               amplitudes = defaultWaveform(19),
               isLocked = true,
@@ -79,9 +79,9 @@ fun TodaysBoardPreview() {
           soundtrack = Soundtrack(
             id = "s1",
             date = today,
-            title = "SEE YOU AGAIN",
-            artist = "TYLER THE CREATOR",
-            sourceUri = "demo://track",
+            title = "TRACK TITLE",
+            artist = "ARTIST",
+            sourceUri = "",
             amplitudes = defaultWaveform(42),
             durationMs = 154_000L,
           ),
@@ -89,7 +89,7 @@ fun TodaysBoardPreview() {
             NoteEntry(
               id = "n1",
               date = today,
-              bodyText = "Heavy rain started around 3pm.\nVinyl & warm tea.",
+              bodyText = "Note preview text.",
             ),
           ),
         ),
@@ -102,6 +102,7 @@ fun TodaysBoardPreview() {
         onSetHeroStamp = {},
         onCameraClick = {},
         onPickGalleryClick = {},
+        onRecordVoiceClick = {},
         onVoiceMemoAction = {},
         onToggleVoiceLock = {},
         onDeleteVoiceMemo = {},

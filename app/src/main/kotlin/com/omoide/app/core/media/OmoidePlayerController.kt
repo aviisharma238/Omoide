@@ -33,7 +33,6 @@ class OmoidePlayerController(
   private val appContext = context.applicationContext
   private var exoPlayer: ExoPlayer? = null
   private var tickerJob: Job? = null
-  private var isSimulatedDemo = false
 
   private val _state = MutableStateFlow(AudioPlaybackState())
   val state: StateFlow<AudioPlaybackState> = _state.asStateFlow()
@@ -42,7 +41,7 @@ class OmoidePlayerController(
     return exoPlayer ?: ExoPlayer.Builder(appContext).build().apply {
       addListener(object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-          if (playbackState == Player.STATE_ENDED && !isSimulatedDemo) {
+          if (playbackState == Player.STATE_ENDED) {
             _state.value = _state.value.copy(isPlaying = false, positionMs = 0L)
           }
         }
@@ -52,6 +51,7 @@ class OmoidePlayerController(
   }
 
   fun togglePlay(id: String, source: String, durationHintMs: Long) {
+    if (source.isBlank()) return
     val cur = _state.value
     if (cur.activeId == id) {
       if (cur.isPlaying) {
@@ -63,19 +63,6 @@ class OmoidePlayerController(
     }
 
     stop()
-    if (source.startsWith("demo://")) {
-      isSimulatedDemo = true
-      _state.value = AudioPlaybackState(
-        activeId = id,
-        isPlaying = true,
-        positionMs = 0L,
-        durationMs = durationHintMs.coerceAtLeast(10_000L),
-      )
-      startProgressLoop()
-      return
-    }
-
-    isSimulatedDemo = false
     val uri = if (source.startsWith("/")) Uri.fromFile(File(source)) else Uri.parse(source)
     val player = ensurePlayer()
     player.setMediaItem(MediaItem.fromUri(uri))
@@ -94,25 +81,19 @@ class OmoidePlayerController(
     val cur = _state.value
     if (cur.activeId != id) return
     val targetMs = (cur.durationMs * fraction.coerceIn(0f, 1f)).toLong()
-    if (!isSimulatedDemo) {
-      exoPlayer?.seekTo(targetMs)
-    }
+    exoPlayer?.seekTo(targetMs)
     _state.value = cur.copy(positionMs = targetMs)
   }
 
   private fun pause() {
-    if (!isSimulatedDemo) {
-      exoPlayer?.pause()
-    }
+    exoPlayer?.pause()
     _state.value = _state.value.copy(isPlaying = false)
     tickerJob?.cancel()
     tickerJob = null
   }
 
   private fun resume() {
-    if (!isSimulatedDemo) {
-      exoPlayer?.play()
-    }
+    exoPlayer?.play()
     _state.value = _state.value.copy(isPlaying = true)
     startProgressLoop()
   }
@@ -121,7 +102,6 @@ class OmoidePlayerController(
     tickerJob?.cancel()
     tickerJob = null
     exoPlayer?.stop()
-    isSimulatedDemo = false
     _state.value = AudioPlaybackState()
   }
 
@@ -136,23 +116,13 @@ class OmoidePlayerController(
     tickerJob = scope.launch(Dispatchers.Main) {
       while (isActive && _state.value.isPlaying) {
         val cur = _state.value
-        if (isSimulatedDemo) {
-          val next = cur.positionMs + 150L
-          if (next >= cur.durationMs) {
-            _state.value = cur.copy(isPlaying = false, positionMs = 0L)
-            break
-          } else {
-            _state.value = cur.copy(positionMs = next)
-          }
-        } else {
-          val p = exoPlayer ?: break
-          val dur = p.duration.takeIf { it > 0L } ?: cur.durationMs
-          _state.value = cur.copy(
-            positionMs = p.currentPosition.coerceAtLeast(0L),
-            durationMs = dur,
-            isPlaying = p.isPlaying,
-          )
-        }
+        val p = exoPlayer ?: break
+        val dur = p.duration.takeIf { it > 0L } ?: cur.durationMs
+        _state.value = cur.copy(
+          positionMs = p.currentPosition.coerceAtLeast(0L),
+          durationMs = dur,
+          isPlaying = p.isPlaying,
+        )
         delay(150L)
       }
     }
